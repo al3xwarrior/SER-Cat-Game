@@ -34,6 +34,10 @@ public class Enemy extends MapEntity {
         this.health = health;
     }
 
+    public int getHealth() {
+        return health;
+    }
+
     @Override
     public void initialize() {
         super.initialize();
