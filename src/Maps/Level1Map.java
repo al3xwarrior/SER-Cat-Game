@@ -3,9 +3,11 @@ package Maps;
 import Enemies.BearEnemy;
 import Enemies.BirdEnemy;
 import Enemies.SquirrelEnemy;
+import Enemies.DanBoss;
 import Engine.ImageLoader;
 import EnhancedMapTiles.EndLevelBox;
 import EnhancedMapTiles.HorizontalMovingPlatform;
+import GameObject.ParallaxLayer;
 import GameObject.Rectangle;
 import Level.Enemy;
 import Level.EnhancedMapTile;
@@ -23,9 +25,19 @@ import java.util.ArrayList;
  * All coordinates below are zero-based tile coordinates (48 pixels per tile).
  */
 public class Level1Map extends Map {
+
     public Level1Map() {
         super("level1_map.txt", "Level 1", new FreshTileset());
         playerStartPosition = getMapTile(3, 8).getLocation();
+
+        parallaxLayers.add(new ParallaxLayer(ImageLoader.load("MtCarmelParallaxLayer3.png")));
+        parallaxLayers.add(new ParallaxLayer(ImageLoader.load("MtCarmelParallaxLayer2.png")));
+        parallaxLayers.add(new ParallaxLayer(ImageLoader.load("MtCarmelParallaxLayer1.png")));
+
+        // tells the player about the time warp right before the bird storm
+        addHintZone(130, 150, "Press SHIFT to slow down time!");
+
+        addHintZone(455,468, "It's dan! Remember to pounce on him to defeat him!!!");
     }
 
     @Override
@@ -66,6 +78,21 @@ public class Level1Map extends Map {
                     3.3f));
         }
 
+        // bird storm: really fast birds so you need the time warp to get through
+        // {left edge, right edge, height above the trail, speed}
+        float[][] birdStorm = {
+                {141, 162, 1, 9f}, {141, 162, 2, 10.5f}, {141, 162, 3, 8f}, {145, 158, 2, 9.5f}
+        };
+        for (int i = 0; i < birdStorm.length; i++) {
+            float[] bird = birdStorm[i];
+            int flightRow = findGroundLevel((int) bird[0]) - (int) bird[2];
+            enemies.add(new BirdEnemy(
+                    getMapTile((int) bird[0], flightRow).getLocation(),
+                    getMapTile((int) bird[1], flightRow).getLocation(),
+                    i % 2 == 0 ? Direction.LEFT : Direction.RIGHT,
+                    bird[3]));
+        }
+
         // Bears are wider, so each one gets a long, level clearing.
         int[][] bearPatrols = {{82, 99}, {204, 221}, {304, 318}, {391, 408}, {470, 488}};
         for (int i = 0; i < bearPatrols.length; i++) {
@@ -77,6 +104,13 @@ public class Level1Map extends Map {
                     i % 2 == 0 ? Direction.RIGHT : Direction.LEFT,
                     2.1f));
         }
+
+
+        //boss area: near flat surface so it would be easeier to fight him
+
+        int bossRow = findGroundLevel(480) -1;
+        enemies.add(new DanBoss(getMapTile(480, bossRow).getLocation(), getMapTile(490, bossRow).getLocation(), Direction.LEFT, 2.0f));
+
         return enemies;
     }
 
@@ -95,11 +129,6 @@ public class Level1Map extends Map {
                     3,
                     new Rectangle(0, 6, 16, 4),
                     Direction.RIGHT));
-        }
-
-        int[][] pickupTiles = {{31, 14}, {156, 28}, {278, 44}, {402, 61}};
-        for (int[] tile : pickupTiles) {
-            tiles.add(new HockeyStickPowerup(getMapTile(tile[0], tile[1]).getLocation()));
         }
 
         // Flat trailhead, well before the right boundary, with room to land.

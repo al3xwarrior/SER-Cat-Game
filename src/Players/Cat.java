@@ -7,6 +7,7 @@ import Engine.ImageLoader;
 import Engine.Key;
 import Engine.Keyboard;
 import Engine.KeyLocker;
+import Engine.ScreenManager;
 import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.SpriteSheet;
@@ -24,11 +25,11 @@ public class Cat extends Player {
         protected final float maxStamina = 100f;
         protected final float staminaCostPercent = 25f;
 
-// stamina regeneration, refills from empty to full in staminaRegenSeconds, after a short delay since stamina was last used
+// stamina regen
         protected final float staminaRegenSeconds = 8f;
         protected final float staminaRegenPerFrame = maxStamina / (staminaRegenSeconds * Config.TARGET_FPS);
-        protected final int staminaRegenDelayFrames = Config.TARGET_FPS; // 1 second after a movement ability
-        protected final int timeWarpRegenDelayFrames = Config.TARGET_FPS * 3; // 3 seconds after the time warp ends
+        protected final int staminaRegenDelayFrames = Config.TARGET_FPS; // 1 second
+        protected final int timeWarpRegenDelayFrames = Config.TARGET_FPS * 3; // 3 seconds after time warp ends
         protected int regenDelayFramesRemaining = 0;
 
 // key to activate the stamina ability
@@ -41,16 +42,31 @@ public class Cat extends Player {
 
         protected int timeWarpFramesRemaining = 0;
 
-// visual feedback: the world gets tinted while time warping, and the stamina bar flashes red and shakes when a move fails from lack of stamina
-        protected final int timeWarpFadeFrames = 15; // how long the tint takes to fade in/out
-        protected final int timeWarpWarningFrames = 90; // tint flickers during the last 1.5 seconds of the warp
+// time warp tint and stamina bar flash
+        protected final int timeWarpFadeFrames = 15; // frames for the tint to fade in/out
+        protected final int timeWarpWarningFrames = 90; // flickers in the last 1.5 seconds
         protected int timeWarpOverlayFrames = 0;
         protected final Color timeWarpTintColor = new Color(90, 60, 200);
         protected final int timeWarpTintMaxAlpha = 70;
 
         protected final int staminaFailFlashDuration = 20;
+
+// health bar
+        protected final int healthTrailDelayFrames = 30;
+        protected final float healthTrailDrainPerFrame = 1f;
+        protected final float lowHealthPercent = 0.3f; // low health warning starts here
+        protected final float criticalHealthPercent = 0.15f; // warning goes faster here
+        protected float healthTrail = 100f;
+        protected int healthTrailDelayRemaining = 0;
+        protected int healthPulseFrames = 0;
         protected int staminaFailFlashFramesRemaining = 0;
 
+
+          //hockey stick animation
+        protected HashMap<String, Frame[]> normalAnimations;
+        protected HashMap<String, Frame[]> hockeyStickAnimations;
+        protected boolean holdingHockeyStick = false; //true if boomer has the stick
+        protected int hockeyFramesRemaining = 0;
 
 
     public Cat(float x, float y) {
@@ -59,10 +75,14 @@ public class Cat extends Player {
         baseFriction = 1.2f;
         terminalVelocityY = 15f;
         terminalVelocityX = 5f;
-        jumpHeight = 11.5f; // one block is euqal to 7.3f
+        jumpHeight = 11.5f; // one unit is euqal to 7.3f
         jumpDegrade = .5f;
         walkSpeed = 1f;
         momentumYIncrease = .5f;
+        airJumps = 1;
+
+        normalAnimations = animations;
+        hockeyStickAnimations = loadAnimations(new SpriteSheet(ImageLoader.load("Test_hockey.png"), 64, 64));
     }
 
     public void update() {
@@ -71,6 +91,28 @@ public class Cat extends Player {
         updateTimeWarpTimer();
         updateStaminaRegen();
         updateVisualFeedbackTimers();
+        updateHockeyMode();
+    }
+
+
+    public void startHockeyMode(int frames) {
+        hockeyFramesRemaining = frames;
+        setHoldingHockeyStick(true);
+    }
+
+    public void setHoldingHockeyStick(boolean holding){
+        holdingHockeyStick = holding;
+        animations = holding ? hockeyStickAnimations : normalAnimations;
+    }
+
+    public boolean isHoldingHockeyStick() {
+        return holdingHockeyStick;
+    }
+
+    public void updateHockeyMode(){
+        if(holdingHockeyStick && --hockeyFramesRemaining <=0){
+                setHoldingHockeyStick(false);
+        }
     }
 
     public void updateVisualFeedbackTimers() {
@@ -82,6 +124,94 @@ public class Cat extends Player {
 
         if (staminaFailFlashFramesRemaining > 0) {
             staminaFailFlashFramesRemaining--;
+        }
+
+        updateHealthTrail();
+        healthPulseFrames++;
+    }
+
+    public void updateHealthTrail() {
+        if (healthTrail < health) {
+            healthTrail = health;
+        } else if (healthTrail > health) {
+            if (hurtFramesRemaining == HURT_INVINCIBILITY_FRAMES - 1) {
+                // just got hit, wait a bit before the trail goes down
+                healthTrailDelayRemaining = healthTrailDelayFrames;
+            }
+
+            if (healthTrailDelayRemaining > 0) {
+                healthTrailDelayRemaining--;
+            } else {
+                healthTrail = Math.max(health, healthTrail - healthTrailDrainPerFrame);
+            }
+        }
+    }
+
+    public void drawHealthBar(GraphicsHandler graphicsHandler) {
+        int barX = 35;
+        int barY = 25;
+        int barWidth = 150;
+        int barHeight = 14;
+
+        int filledWidth = (int) (barWidth * getHealthPercent());
+        int trailWidth = (int) (barWidth * (healthTrail / maxHealth));
+
+        Color fillColor = new Color(220, 40, 40);
+        Color borderColor = Color.black;
+
+        // flash the bar when health is low
+        if (isLowHealth() && (healthPulseFrames / getLowHealthFlashFrames()) % 2 == 0) {
+            fillColor = new Color(255, 110, 110);
+            borderColor = Color.white;
+        }
+
+        graphicsHandler.drawFilledRectangle(barX, barY, barWidth, barHeight, new Color(60, 60, 60, 200));
+
+        if (trailWidth > filledWidth) {
+            graphicsHandler.drawFilledRectangle(barX, barY, trailWidth, barHeight, new Color(255, 200, 200));
+        }
+
+        if (filledWidth > 0) {
+            graphicsHandler.drawFilledRectangle(barX, barY, filledWidth, barHeight, fillColor);
+        }
+
+        graphicsHandler.drawRectangle(barX, barY, barWidth, barHeight, borderColor, 2);
+    }
+
+    public boolean isLowHealth() {
+        return health > 0 && getHealthPercent() <= lowHealthPercent;
+    }
+
+    // flashes faster when health is really low
+    protected int getLowHealthFlashFrames() {
+        return getHealthPercent() <= criticalHealthPercent ? 8 : 15;
+    }
+
+    // red glow around the screen when health is low
+    public void drawLowHealthWarning(GraphicsHandler graphicsHandler) {
+        if (!isLowHealth()) {
+            return;
+        }
+
+        // goes between 0 and 1 so the glow pulses
+        double pulse = (Math.sin(healthPulseFrames * Math.PI / getLowHealthFlashFrames()) + 1) / 2;
+        int maxAlpha = (int) (40 + 50 * pulse);
+
+        // draws a few red bands that get lighter towards the middle
+        int layers = 6;
+        int layerThickness = 6;
+        int width = ScreenManager.getScreenWidth();
+        int height = ScreenManager.getScreenHeight();
+
+        for (int i = 0; i < layers; i++) {
+            int alpha = maxAlpha * (layers - i) / layers / 2;
+            Color glow = new Color(220, 30, 30, alpha);
+            int inset = i * layerThickness;
+
+            graphicsHandler.drawFilledRectangle(inset, inset, width - inset * 2, layerThickness, glow); // top
+            graphicsHandler.drawFilledRectangle(inset, height - inset - layerThickness, width - inset * 2, layerThickness, glow); // bottom
+            graphicsHandler.drawFilledRectangle(inset, inset + layerThickness, layerThickness, height - (inset + layerThickness) * 2, glow); // left
+            graphicsHandler.drawFilledRectangle(width - inset - layerThickness, inset + layerThickness, layerThickness, height - (inset + layerThickness) * 2, glow); // right
         }
     }
 
@@ -100,7 +230,7 @@ public class Cat extends Player {
         }
     }
 
-    // stamina does not regenerate while time warping, otherwise the time warp would pay for itself
+    // no stamina regen while time warping
     public void updateStaminaRegen() {
         if (isTimeWarping()) {
             return;
@@ -164,7 +294,7 @@ public class Cat extends Player {
 
     public void drawStaminaBar(GraphicsHandler graphicsHandler) {
         int barX = 35;
-        int barY = 35;
+        int barY = 47; // under the health bar
         int barWidth = 100;
         int barHeight = 10;
 
@@ -173,7 +303,7 @@ public class Cat extends Player {
         Color fillColor = new Color(80, 200, 225);
         Color borderColor = Color.black;
 
-        // not enough stamina for a move: shake the bar side to side and flash it red
+        // not enough stamina, shake the bar and flash it red
         if (staminaFailFlashFramesRemaining > 0) {
                 barX += (staminaFailFlashFramesRemaining % 4 < 2) ? 3 : -3;
                 if (staminaFailFlashFramesRemaining % 8 < 4) {
@@ -190,14 +320,14 @@ public class Cat extends Player {
 
         graphicsHandler.drawRectangle(barX, barY, barWidth, barHeight, borderColor, 2);
 
-        // thin bar under the stamina bar showing how much time warp is left
+        // small bar for how much time warp is left
         if (isTimeWarping()) {
                 int warpWidth = (int) (barWidth * ((float) timeWarpFramesRemaining / timeWarpDuration));
                 graphicsHandler.drawFilledRectangle(barX, barY + barHeight + 4, warpWidth, 4, timeWarpTintColor.brighter());
         }
 }
 
-    // tints the whole screen while time warping, should be drawn after the map but before the cat so the cat stays untinted
+    // tints the screen while time warping (drawn before the cat so the cat isn't tinted)
     public void drawTimeWarpOverlay(GraphicsHandler graphicsHandler) {
         if (timeWarpOverlayFrames <= 0) {
             return;
@@ -205,13 +335,13 @@ public class Cat extends Player {
 
         int alpha = timeWarpTintMaxAlpha * timeWarpOverlayFrames / timeWarpFadeFrames;
 
-        // flicker as a warning that the time warp is about to run out
+        // flicker when the time warp is almost over
         if (isTimeWarping() && timeWarpFramesRemaining < timeWarpWarningFrames && (timeWarpFramesRemaining / 6) % 2 == 0) {
             alpha /= 2;
         }
 
         Color tint = new Color(timeWarpTintColor.getRed(), timeWarpTintColor.getGreen(), timeWarpTintColor.getBlue(), alpha);
-        graphicsHandler.drawFilledRectangle(0, 0, Config.GAME_WINDOW_WIDTH, Config.GAME_WINDOW_HEIGHT, tint);
+        graphicsHandler.drawFilledRectangle(0, 0, ScreenManager.getScreenWidth(), ScreenManager.getScreenHeight(), tint);
     }
 
 

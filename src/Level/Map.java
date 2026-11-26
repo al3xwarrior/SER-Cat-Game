@@ -3,8 +3,8 @@ package Level;
 import Engine.Config;
 import Engine.GraphicsHandler;
 import Engine.ScreenManager;
+import GameObject.ParallaxLayer;
 import Utils.Point;
-
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileWriter;
@@ -56,11 +56,17 @@ public abstract class Map {
     protected ArrayList<EnhancedMapTile> enhancedMapTiles;
     protected ArrayList<NPC> npcs;
 
+    // hints that show up in certain parts of the map (add them with addHintZone)
+    protected ArrayList<HintZone> hintZones = new ArrayList<>();
+
     // if set to false, camera will not move as player moves
     protected boolean adjustCamera = true;
 
     // map tiles in map that are animated
     protected ArrayList<MapTile> animatedMapTiles;
+
+    // parallax layers
+    protected ArrayList<ParallaxLayer> parallaxLayers;
 
     protected String displayName;
 
@@ -76,6 +82,7 @@ public abstract class Map {
         this.xMidPoint = ScreenManager.getScreenWidth() / 2;
         this.yMidPoint = (ScreenManager.getScreenHeight() / 2);
         this.playerStartPosition = new Point(0, 0);
+        this.parallaxLayers = new ArrayList<>();
     }
 
     // sets up map by reading in the map file to create the tile map
@@ -327,6 +334,21 @@ public abstract class Map {
     public void addEnhancedMapTile(EnhancedMapTile enhancedMapTile) {
         enhancedMapTile.setMap(this);
         this.enhancedMapTiles.add(enhancedMapTile);
+    }
+
+    // shows the text while the player is between these two tiles
+    public void addHintZone(int startTileX, int endTileX, String text) {
+        hintZones.add(new HintZone(startTileX * tileset.getScaledSpriteWidth(), (endTileX + 1) * tileset.getScaledSpriteWidth(), text));
+    }
+
+    // returns the hint where the player is, or null if there isn't one
+    public String getHintAt(Player player) {
+        for (HintZone hintZone : hintZones) {
+            if (hintZone.contains(player)) {
+                return hintZone.getText();
+            }
+        }
+        return null;
     }
 
     // add an npc to the map's list of npcs

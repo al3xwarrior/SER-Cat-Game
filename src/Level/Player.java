@@ -6,6 +6,7 @@ import Engine.KeyLocker;
 import Engine.Keyboard;
 import GameObject.GameObject;
 import GameObject.ImageEffect;
+import GameObject.Rectangle;
 import GameObject.SpriteSheet;
 import Utils.AirGroundState;
 import Utils.Direction;
@@ -25,6 +26,7 @@ public abstract class Player extends GameObject {
     protected float terminalVelocityY = 0;
     protected float terminalVelocityX = 0;
     protected float momentumYIncrease = 0;
+    protected int airJumps = 0;
 
     // values used to handle player movement
     protected float jumpForce = 0;
@@ -34,8 +36,11 @@ public abstract class Player extends GameObject {
     protected float stateFrames = 0;
     protected float moveAmountX, moveAmountY;
     protected float lastAmountMovedX, lastAmountMovedY;
+    protected int jumpsLeft = 0;
 
-    protected boolean needToDive = false;
+    // flags
+    protected boolean canDive = true;
+    protected boolean registerDoubleJump = false;
 
     // values that are used when drawing player
     protected int squash = 0;
@@ -69,12 +74,36 @@ public abstract class Player extends GameObject {
     protected boolean isInvincible = false; // if true, player cannot be hurt by enemies (good for testing)
     protected boolean isTimeWarping = false; // if true, player is currently warping time
 
-    // values used to handle a timed invincibility power-up (see makeInvincible)
+    // values for the invincibility power-up
     protected static final Color INVINCIBILITY_TINT_COLOR = new Color(130, 220, 255, 150);
-    protected static final int INVINCIBILITY_FLICKER_WARNING_FRAMES = 90; // start flickering this many frames before invincibility ends, to warn the player
+    protected static final int INVINCIBILITY_FLICKER_WARNING_FRAMES = 90; // starts flickering 1.5 seconds before it ends
     protected int invincibilityFramesRemaining = 0;
 
-    // image of whatever item the player currently has equipped (e.g. a hockey stick from a power-up), drawn alongside the player -- null if nothing is equipped
+    // player health
+    protected final int maxHealth = 100;
+    protected int health = maxHealth;
+
+    // knockback and i-frames after getting hit (not the same as the hockey stick invincibility)
+    protected static final int HURT_INVINCIBILITY_FRAMES = 30; // 0.5 seconds
+    protected static final int KNOCKBACK_STUN_FRAMES = 12; // frames you can't move after getting knocked back
+    protected static final float KNOCKBACK_SPEED_X = 7f;
+    protected static final float KNOCKBACK_JUMP_FORCE = 6f;
+    protected int hurtFramesRemaining = 0;
+    protected int knockbackStunFramesRemaining = 0;
+
+    // swimming values, the cat is slower in water and sinks slowly, jump swims up
+    protected static final float SWIM_SPEED = 3f;
+    protected static final float SWIM_ACCELERATION = 0.15f;
+    protected static final float SWIM_SINK_SPEED = 1.5f;
+    protected static final float SWIM_SINK_ACCELERATION = 0.12f;
+    protected static final float SWIM_STROKE = 5f;
+
+    // under water the pounce is a quick lunge forward instead (so you can hit fish)
+    protected static final float SWIM_LUNGE_SPEED = 7f;
+    protected static final int SWIM_LUNGE_FRAMES = 20;
+    protected int swimLungeFramesRemaining = 0;
+
+    // item the player is holding (like the hockey stick), null if nothing
     protected BufferedImage equippedItemImage = null;
 
     public Player(SpriteSheet spriteSheet, float x, float y, String startingAnimationName) {
@@ -99,7 +128,7 @@ public abstract class Player extends GameObject {
         // if the player is grounded and they are not dashing, then we apply friction
         // we check for the dash because we want the beginning of the dash to be more smooth and snappy, applying friction to
         // the start of the dash will make it feel more sluggish
-        if (getAirGroundState() == AirGroundState.GROUND && playerState != PlayerState.DASHING) {
+        if (getAirGroundState() == AirGroundState.GROUND && playerState != PlayerState.DASHING && playerState != PlayerState.SWIMMING) {
             stateFrames = 0f;
             momentumX /= appliedFriction;
         }
@@ -122,8 +151,18 @@ public abstract class Player extends GameObject {
         // if player is currently playing through level (has not won or lost)
         if (levelState == LevelState.RUNNING) {
             updateInvincibility();
+            updateHurtTimers();
 
             applyGravity();
+
+            // start swimming when the player gets in the water (a pounce keeps going until it hits something)
+            if (isInWater() && playerState != PlayerState.SWIMMING && playerState != PlayerState.POUNCING) {
+                playerState = PlayerState.SWIMMING;
+                swimLungeFramesRemaining = 0;
+                momentumY *= 0.3f;
+                jumpForce = 0f;
+                stateFrames = 0f;
+            }
 
             // update player's state and current actions, which includes things like determining how much it should move each frame and if its walking or jumping
             do {
@@ -188,6 +227,9 @@ public abstract class Player extends GameObject {
             case DIVING:
                 playerDiving();
                 break;
+            case SWIMMING:
+                playerSwimming();
+                break;
         }
     }
 
@@ -195,6 +237,9 @@ public abstract class Player extends GameObject {
     protected void playerStanding() {
         // double check that the friction is set back to normal
         appliedFriction = baseFriction;
+
+        // set remaining jumps back to normal
+        if (jumpsLeft < airJumps) jumpsLeft = airJumps;
 
         if (previousAirGroundState == AirGroundState.AIR) { 
             squash = 15;
@@ -318,8 +363,12 @@ public abstract class Player extends GameObject {
     // player JUMPING state logic
     protected void playerJumping() {
         // if last frame player was on ground and this frame player is still on ground, the jump needs to be setup
-        if (previousAirGroundState == AirGroundState.GROUND && airGroundState == AirGroundState.GROUND) {
-
+        if ((previousAirGroundState == AirGroundState.GROUND && airGroundState == AirGroundState.GROUND) || (airGroundState == AirGroundState.AIR && registerDoubleJump)) {
+            if (registerDoubleJump == true) {
+                registerDoubleJump = false;
+                momentumY = 0f;
+            }
+            
             // sets animation to a JUMP animation based on which way player is facing
             currentAnimationName = facingDirection == Direction.RIGHT ? "JUMP_RIGHT" : "JUMP_LEFT";
 
@@ -346,7 +395,9 @@ public abstract class Player extends GameObject {
             }
 
             // allows you to move left and right while in the air
-            if (Keyboard.isKeyDown(MOVE_LEFT_KEY)) {
+            if (knockbackStunFramesRemaining > 0) {
+                // can't move while getting knocked back
+            } else if (Keyboard.isKeyDown(MOVE_LEFT_KEY)) {
                 // if you're trying moving in the same direction as your momentum
                 if (momentumX < 0) {
                     // if your momentum is lower than what it would be if you tried to move in that direction
@@ -380,6 +431,7 @@ public abstract class Player extends GameObject {
                 playerState = PlayerState.JUMPING;
             } else {
                 playerState = PlayerState.STANDING;
+                canDive = true;
             }
         }
 
@@ -402,13 +454,19 @@ public abstract class Player extends GameObject {
         }
 
         // if the player presses the dive key, player enters DIVING state
-        if (Keyboard.isKeyDown(DIVE_KEY) && !keyLocker.isKeyLocked(DIVE_KEY)) {
+        if (Keyboard.isKeyDown(DIVE_KEY) && !keyLocker.isKeyLocked(DIVE_KEY) && canDive) {
             if (consumeStamina(10f)) {
                 System.out.println("Player dived!");
                 keyLocker.lockKey(DIVE_KEY);
-                needToDive = true;
                 playerState = PlayerState.DIVING;
             }
+        }
+
+        // if jump key is pressed, set registerDoubleJump flag to true
+        if (Keyboard.isKeyDown(JUMP_KEY) && !keyLocker.isKeyLocked(JUMP_KEY) && jumpsLeft > 0) {
+            keyLocker.lockKey(JUMP_KEY);
+            registerDoubleJump = true;
+            jumpsLeft--;
         }
     }
 
@@ -416,46 +474,102 @@ public abstract class Player extends GameObject {
     protected void playerPouncing() {
         float modifier = facingDirection == Direction.RIGHT ? 1 : -1;
 
+        // swimming lunge
+        if (swimLungeFramesRemaining > 0) {
+            jumpForce = 0f;
+            momentumX = SWIM_LUNGE_SPEED * modifier;
+            momentumY = 0f;
+            moveAmountX = momentumX;
+            moveAmountY = 0f;
+            swimLungeFramesRemaining--;
+            if (swimLungeFramesRemaining == 0 || !isInWater()) {
+                swimLungeFramesRemaining = 0;
+                playerState = PlayerState.SWIMMING;
+            }
+            return;
+        }
+
         jumpForce = 0f;
         momentumX = 10f * modifier;
         momentumY = 10f;
 
         if (airGroundState == AirGroundState.GROUND) {
-            makeInvincible(Math.max(30, invincibilityFramesRemaining));
             playerState = PlayerState.STANDING;
         }
     }
 
+    // player SWIMMING logic
+    protected void playerSwimming() {
+        // got out of the water, if the player was swimming up they jump out
+        if (!isInWater()) {
+            playerState = PlayerState.JUMPING;
+            airGroundState = AirGroundState.AIR;
+            jumpsLeft = airJumps;
+            if (momentumY < 0) {
+                jumpForce = jumpHeight;
+            }
+            momentumY = 0f;
+            return;
+        }
+
+        // moving left and right is slower in water
+        float targetSpeed = 0f;
+        if (Keyboard.isKeyDown(MOVE_LEFT_KEY)) {
+            targetSpeed = -SWIM_SPEED;
+            facingDirection = Direction.LEFT;
+        } else if (Keyboard.isKeyDown(MOVE_RIGHT_KEY)) {
+            targetSpeed = SWIM_SPEED;
+            facingDirection = Direction.RIGHT;
+        }
+        momentumX += (targetSpeed - momentumX) * SWIM_ACCELERATION;
+
+        // press jump to swim up, otherwise sink slowly
+        if (Keyboard.isKeyDown(JUMP_KEY) && !keyLocker.isKeyLocked(JUMP_KEY)) {
+            keyLocker.lockKey(JUMP_KEY);
+            momentumY = -SWIM_STROKE;
+        }
+        momentumY = Math.min(SWIM_SINK_SPEED, momentumY + SWIM_SINK_ACCELERATION);
+
+        moveAmountX = momentumX;
+        moveAmountY = momentumY;
+
+        // pounce under water is a lunge forward so you can hit the fish
+        if (Keyboard.isKeyDown(POUNCE_KEY) && !keyLocker.isKeyLocked(POUNCE_KEY)) {
+            if (consumeStamina(10f)) {
+                keyLocker.lockKey(POUNCE_KEY);
+                swimLungeFramesRemaining = SWIM_LUNGE_FRAMES;
+                playerState = PlayerState.POUNCING;
+            }
+        }
+    }
+
+    // checks if the middle of the player is in a water tile
+    public boolean isInWater() {
+        if (map == null) {
+            return false;
+        }
+        int centerX = Math.round(getBounds().getX1()) + Math.round(getBounds().getWidth() / 2f);
+        int centerY = Math.round(getBounds().getY1()) + Math.round(getBounds().getHeight() / 2f);
+        MapTile currentMapTile = map.getTileByPosition(centerX, centerY);
+        return currentMapTile != null && currentMapTile.getTileType() == TileType.WATER;
+    }
+
     // player DIVING logic
     protected void playerDiving() {
-        if (needToDive == true) {
-            needToDive = false;
+        if (canDive == true) {
+            stateFrames = 0f;
+            canDive = false;
 
             airGroundState = AirGroundState.AIR;
 
             float modifier = facingDirection == Direction.RIGHT ? 1 : -1;
 
-            jumpForce = 0f;
-
             momentumX += 3f * modifier;
-            momentumY = -7f;
+            momentumY = 0f;
+            jumpForce = 10f;
+
+            playerState = PlayerState.JUMPING;
         }
-
-        // if the player hits the ground, set them to the STANDING state
-        else if (airGroundState == AirGroundState.GROUND) {
-            stateFrames = 0f;
-
-            // ...UNLESS they're holding the jump button, which we will allow them to jump
-            if (Keyboard.isKeyDown(JUMP_KEY) && !keyLocker.isKeyLocked(JUMP_KEY)) {
-                keyLocker.lockKey(JUMP_KEY);
-                previousAirGroundState = AirGroundState.GROUND;
-                playerState = PlayerState.JUMPING;
-            } else {
-                playerState = PlayerState.STANDING;
-            }
-        }
-
-        momentumY += gravity;
     }
 
     // player DASHNG logic
@@ -474,7 +588,9 @@ public abstract class Player extends GameObject {
             momentumX = 15f * xDir;
             momentumY = -15f * yDir;
 
-            stateFrames = 7f;
+            stateFrames = 10f;
+
+            jumpsLeft = Math.clamp(jumpsLeft + 1, 0, airJumps);
         }
 
         else if (airGroundState == AirGroundState.GROUND) {
@@ -494,8 +610,9 @@ public abstract class Player extends GameObject {
         }
 
         else if (stateFrames == 1f) {
-            jumpForce = (momentumY < 0) ? momentumY * -0.5f : 0f;
+            jumpForce = (momentumY < 0) ? momentumY * -0.5f : 1f;
             momentumY = 0f;
+            momentumX *= 0.5f;
             playerState = PlayerState.JUMPING;
         }
     }
@@ -554,6 +671,9 @@ public abstract class Player extends GameObject {
             // sets animation to a CROUCH animation based on which way player is facing
             this.currentAnimationName = facingDirection == Direction.RIGHT ? "CROUCH_RIGHT" : "CROUCH_LEFT";
         }
+        else if (playerState == PlayerState.SWIMMING) {
+            this.currentAnimationName = facingDirection == Direction.RIGHT ? "SWIM_STAND_RIGHT" : "SWIM_STAND_LEFT";
+        }
         else if (playerState == PlayerState.JUMPING) {
             // if player is moving upwards, set player's animation to jump. if player moving downwards, set player's animation to fall
             if (lastAmountMovedY <= 0) {
@@ -575,7 +695,7 @@ public abstract class Player extends GameObject {
             if (hasCollided) {
                 momentumY = 0;
                 airGroundState = AirGroundState.GROUND;
-            } else if (stateFrames == 0 && playerState != PlayerState.POUNCING && playerState != PlayerState.DIVING) {
+            } else if (stateFrames == 0 && playerState != PlayerState.POUNCING && playerState != PlayerState.DIVING && playerState != PlayerState.SWIMMING) {
                 playerState = PlayerState.JUMPING;
                 airGroundState = AirGroundState.AIR;
             }
@@ -591,12 +711,65 @@ public abstract class Player extends GameObject {
 
     // other entities can call this method to hurt the player
     public void hurtPlayer(MapEntity mapEntity) {
-        if (!isInvincible) {
-            // if map entity is an enemy, kill player on touch
-            if (mapEntity instanceof Enemy) {
-                setLevelState(LevelState.PLAYER_DEAD);
-            }
+        if (isInvincible || hurtFramesRemaining > 0) {
+            return;
         }
+
+        // if map entity is an enemy, player takes damage and gets knocked back. only dies when health hits 0
+        if (mapEntity instanceof Enemy) {
+            health = Math.max(0, health - ((Enemy) mapEntity).getContactDamage());
+
+            if (health <= 0) {
+                setLevelState(LevelState.PLAYER_DEAD);
+                return;
+            }
+
+            hurtFramesRemaining = HURT_INVINCIBILITY_FRAMES;
+            knockBackFrom(mapEntity);
+        }
+    }
+
+    // knocks the player up and away from what hit them
+    protected void knockBackFrom(MapEntity mapEntity) {
+        float playerCenterX = getX() + getWidth() / 2f;
+        float entityCenterX = mapEntity.getX() + mapEntity.getWidth() / 2f;
+        float awayDirection = playerCenterX < entityCenterX ? -1f : 1f;
+
+        playerState = PlayerState.JUMPING;
+        airGroundState = AirGroundState.AIR;
+        stateFrames = 0f;
+
+        momentumX = KNOCKBACK_SPEED_X * awayDirection;
+        momentumY = 0f;
+        jumpForce = KNOCKBACK_JUMP_FORCE;
+
+        knockbackStunFramesRemaining = KNOCKBACK_STUN_FRAMES;
+    }
+
+    protected void updateHurtTimers() {
+        if (hurtFramesRemaining > 0) {
+            hurtFramesRemaining--;
+        }
+
+        if (knockbackStunFramesRemaining > 0) {
+            knockbackStunFramesRemaining--;
+        }
+    }
+
+    public void healPlayer(int amount) {
+        health = Math.min(maxHealth, health + amount);
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public float getHealthPercent() {
+        return (float) health / maxHealth;
     }
 
     // this is called by other entities if the player hurts the entity
@@ -612,14 +785,14 @@ public abstract class Player extends GameObject {
         makeInvincible(invincibilityFramesRemaining + 30);
     }
 
-    // makes the player invincible (immune to hurtPlayer) for the given number of frames, and gives it the invincibility glow
+    // makes the player invincible for some frames and gives them the glow
     public void makeInvincible(int frames) {
         isInvincible = true;
         invincibilityFramesRemaining = frames;
         setTintColor(INVINCIBILITY_TINT_COLOR);
     }
 
-    // counts down the player's remaining invincibility time, flickering the glow briefly before it ends as a warning
+    // counts down the invincibility, the glow flickers right before it runs out
     protected void updateInvincibility() {
         if (!isInvincible) {
             return;
@@ -636,7 +809,7 @@ public abstract class Player extends GameObject {
         }
     }
 
-    // visually equips the player with the given item image, drawn alongside the player until unequipItem is called
+    // gives the player an item to hold (only visual)
     public void equipItem(BufferedImage itemImage) {
         this.equippedItemImage = itemImage;
     }
@@ -711,6 +884,16 @@ public abstract class Player extends GameObject {
         return playerState;
     }
 
+    // Separate from the body bounds so pouncing does not change terrain collision.
+    public Rectangle getPounceAttackBounds() {
+        Rectangle body = getBounds();
+        int reach = 16;
+        int verticalPadding = 4;
+        float left = facingDirection == Direction.LEFT ? body.getX1() - reach : body.getX1();
+        return new Rectangle(left, body.getY1() - verticalPadding,
+                body.getWidth() + reach, body.getHeight() + verticalPadding * 2);
+    }
+
     public void setPlayerState(PlayerState playerState) {
         this.playerState = playerState;
     }
@@ -752,12 +935,17 @@ public abstract class Player extends GameObject {
             stretch = 0;
         }
 
+        // player blinks after getting hit
+        if (hurtFramesRemaining > 0 && (hurtFramesRemaining / 3) % 2 == 0) {
+            return;
+        }
+
         super.drawSquashStretch(graphicsHandler, squash, stretch, squashOffset, stretchOffset);
 
-        // draws whatever item the player currently has equipped (e.g. a power-up's hockey stick) just in front of the player, facing the same direction
+        // draws the item the player is holding (like the hockey stick)
         if (equippedItemImage != null) {
             int itemSize = Math.round(getHeight() * .6f);
-            int overlap = Math.round(itemSize * .3f); // how far the item tucks into the player, so it reads as "held" instead of floating off to the side
+            int overlap = Math.round(itemSize * .3f); // so it looks like the cat is holding it
             int drawX = Math.round(getCalibratedXLocation()) + (facingDirection == Direction.RIGHT ? getWidth() - overlap : overlap - itemSize);
             int drawY = Math.round(getCalibratedYLocation()) + Math.round(getHeight() * .2f);
             // ImageEffect imageEffect = facingDirection == Direction.RIGHT ? ImageEffect.NONE : ImageEffect.FLIP_HORIZONTAL; 
