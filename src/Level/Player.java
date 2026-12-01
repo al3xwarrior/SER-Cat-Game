@@ -965,6 +965,11 @@ public abstract class Player extends GameObject {
         }
     }
 
+    // if true, touching an enemy knocks it out (the cat overrides this while holding the hockey stick)
+    public boolean isKnockingOutEnemies() {
+        return false;
+    }
+
     // a player subclass can override this to draw stuff behind the player, gets the same spot and size the player is drawn at
     protected void drawBehindPlayer(GraphicsHandler graphicsHandler, BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect) {
     }

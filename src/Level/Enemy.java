@@ -25,8 +25,8 @@ public class Enemy extends MapEntity {
     protected int contactDamage = 20;
     protected int killHealAmount = 5;
 
-    // chance of dropping a hockey stick when killed (0.1 = 10%)
-    protected float hockeyStickDropChance = 0.1f;
+    // chance of dropping a hockey stick when killed (0.05 = 5%)
+    protected float hockeyStickDropChance = 0.05f;
     private static final Random random = new Random();
 
     // death animation: the enemy flashes white while the cat's claws slash across it, then it shrinks and fades away
@@ -48,6 +48,17 @@ public class Enemy extends MapEntity {
     private boolean dying;
     private int deathTimer;
     private boolean slashFromLeft; // the cat swipes from the side it is on
+
+    // knocked out by the hockey stick: the enemy goes flying and spinning off the screen
+    private static final int KNOCKOUT_DURATION = 70;
+    private static final float KNOCKOUT_SPEED_X = 7f;
+    private static final float KNOCKOUT_SPEED_Y = -10f;
+    private static final float KNOCKOUT_GRAVITY = 0.6f;
+    private static final float KNOCKOUT_SPIN = 0.35f;
+    private boolean knockedOut;
+    private float knockoutSpeedX;
+    private float knockoutSpeedY;
+    private float knockoutAngle;
 
     public Enemy(float x, float y, int health, SpriteSheet spriteSheet, String startingAnimation) {
         super(x, y, spriteSheet, startingAnimation);
@@ -79,6 +90,7 @@ public class Enemy extends MapEntity {
         super.initialize();
         dying = false;
         deathTimer = 0;
+        knockedOut = false;
         hitsTaken = 0;
         hitTimer = 0;
     }
@@ -113,6 +125,12 @@ public class Enemy extends MapEntity {
 
     // A subclass can override this method to specify what it does when it touches the player
     public void touchedPlayer(Player player) {
+        // holding the hockey stick knocks any enemy out in one hit
+        if (player.isKnockingOutEnemies()) {
+            knockOut(player);
+            return;
+        }
+
         if (player.playerState != PlayerState.POUNCING) {
             player.hurtPlayer(this);
         } else {
@@ -151,12 +169,32 @@ public class Enemy extends MapEntity {
         setIsUpdateOffScreen(true);
     }
 
+    // hit by the hockey stick, counts as a kill but the enemy flies away instead of the slash
+    protected void knockOut(Player player) {
+        this.health = 0;
+        die(player);
+        knockedOut = true;
+        knockoutSpeedX = slashFromLeft ? KNOCKOUT_SPEED_X : -KNOCKOUT_SPEED_X;
+        knockoutSpeedY = KNOCKOUT_SPEED_Y;
+        knockoutAngle = 0f;
+    }
+
     private boolean isPlayerOnLeft(Player player) {
         return player.getX1() + player.getWidth() / 2f < getX1() + getWidth() / 2f;
     }
 
     private void updateDying() {
         deathTimer++;
+        if (knockedOut) {
+            moveX(knockoutSpeedX);
+            moveY(knockoutSpeedY);
+            knockoutSpeedY += KNOCKOUT_GRAVITY;
+            knockoutAngle += knockoutSpeedX > 0 ? KNOCKOUT_SPIN : -KNOCKOUT_SPIN;
+            if (deathTimer >= KNOCKOUT_DURATION) {
+                this.mapEntityStatus = MapEntityStatus.REMOVED;
+            }
+            return;
+        }
         if (deathTimer >= DEATH_DURATION) {
             this.mapEntityStatus = MapEntityStatus.REMOVED;
         }
@@ -180,6 +218,11 @@ public class Enemy extends MapEntity {
             return;
         }
 
+        if (knockedOut) {
+            drawKnockedOut(graphicsHandler, g, baseX, baseY, width, height);
+            return;
+        }
+
         // 0 while flashing, then 0 -> 1 while shrinking away
         float t = Math.max(0f, Math.min(1f, (deathTimer - DEATH_HOLD_FRAMES) / (float) (DEATH_DURATION - DEATH_HOLD_FRAMES)));
         float scale = 1f - t;
@@ -200,6 +243,15 @@ public class Enemy extends MapEntity {
         g.setComposite(oldComposite);
 
         drawSlash(g, baseX + width / 2, baseY + height / 2, width, height, deathTimer, SLASH_COUNT);
+    }
+
+    // spinning around its middle while it flies off, flashes white for the first few frames
+    private void drawKnockedOut(GraphicsHandler graphicsHandler, Graphics2D g, int baseX, int baseY, int width, int height) {
+        Color flash = deathTimer < DEATH_HOLD_FRAMES && (deathTimer / 2) % 2 == 0 ? Color.WHITE : tintColor;
+        java.awt.geom.AffineTransform oldTransform = g.getTransform();
+        g.rotate(knockoutAngle, baseX + width / 2.0, baseY + height / 2.0);
+        graphicsHandler.drawImage(currentFrame.getImage(), baseX, baseY, width, height, currentFrame.getImageEffect(), flash);
+        g.setTransform(oldTransform);
     }
 
     // reaction to a hit that didn't kill: blink white, shake, and show one more claw streak for every hit taken so far

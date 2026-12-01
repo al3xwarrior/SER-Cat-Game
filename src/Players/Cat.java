@@ -109,6 +109,12 @@ public class Cat extends Player {
         updateHockeyLook();
     }
 
+    // with the hockey stick boomer knocks out anything he runs into
+    @Override
+    public boolean isKnockingOutEnemies() {
+        return holdingHockeyStick;
+    }
+
     public void updateHockeyLook() {
         if (!holdingHockeyStick) {
             afterimages.clear();
