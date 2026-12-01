@@ -12,8 +12,11 @@ import GameObject.Frame;
 import GameObject.ImageEffect;
 import GameObject.SpriteSheet;
 import Level.Player;
+import Utils.ImageUtils;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 // This is the class for the Cat player character
@@ -68,6 +71,17 @@ public class Cat extends Player {
         protected boolean holdingHockeyStick = false; //true if boomer has the stick
         protected int hockeyFramesRemaining = 0;
 
+// hockey stick look: gold outline around boomer and gold afterimages behind him
+        protected final Color hockeyGold = new Color(255, 196, 40);
+        protected final Color hockeyGoldLight = new Color(255, 236, 140);
+        protected final int outlineSize = 2;
+        protected final int afterimageEveryFrames = 3;
+        protected final int afterimageCount = 4;
+        protected final int hockeyWarningFrames = 90; // outline pulses faster in the last 1.5 seconds
+        protected ArrayList<Afterimage> afterimages = new ArrayList<>();
+        protected int hockeyEffectFrames = 0;
+        protected int lastAfterimageFrame = -1;
+
 
     public Cat(float x, float y) {
         super(new SpriteSheet(ImageLoader.load("Test_hires.png"), 64, 64), x, y, "STAND_RIGHT");
@@ -92,6 +106,75 @@ public class Cat extends Player {
         updateStaminaRegen();
         updateVisualFeedbackTimers();
         updateHockeyMode();
+        updateHockeyLook();
+    }
+
+    public void updateHockeyLook() {
+        if (!holdingHockeyStick) {
+            afterimages.clear();
+            hockeyEffectFrames = 0;
+            lastAfterimageFrame = -1;
+            return;
+        }
+        // no blue tint while holding the stick, the gold outline shows it instead
+        setTintColor(null);
+        hockeyEffectFrames++;
+    }
+
+    @Override
+    protected void drawBehindPlayer(GraphicsHandler graphicsHandler, BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect) {
+        if (!holdingHockeyStick) {
+            return;
+        }
+        float cameraX = map.getCamera().getX();
+        float cameraY = map.getCamera().getY();
+
+        // afterimages, the older ones are more see through
+        for (int i = 0; i < afterimages.size(); i++) {
+            Afterimage afterimage = afterimages.get(i);
+            float opacity = 0.1f + 0.4f * (i + 1) / afterimages.size();
+            graphicsHandler.drawImage(ImageUtils.tintImage(afterimage.image, hockeyGold),
+                    Math.round(afterimage.x - cameraX), Math.round(afterimage.y - cameraY),
+                    afterimage.width, afterimage.height, afterimage.imageEffect, opacity);
+        }
+
+        // save where boomer is every few frames
+        if (hockeyEffectFrames % afterimageEveryFrames == 0 && lastAfterimageFrame != hockeyEffectFrames) {
+            lastAfterimageFrame = hockeyEffectFrames;
+            afterimages.add(new Afterimage(image, x + cameraX, y + cameraY, width, height, imageEffect));
+            if (afterimages.size() > afterimageCount) {
+                afterimages.remove(0);
+            }
+        }
+
+        // gold outline, draws a gold copy of boomer moved a bit in every direction so only the edge shows
+        int pulseFrames = hockeyFramesRemaining < hockeyWarningFrames ? 4 : 10;
+        Color outlineColor = (hockeyEffectFrames / pulseFrames) % 2 == 0 ? hockeyGold : hockeyGoldLight;
+        BufferedImage silhouette = ImageUtils.tintImage(image, outlineColor);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) {
+                    graphicsHandler.drawImage(silhouette, x + dx * outlineSize, y + dy * outlineSize, width, height, imageEffect);
+                }
+            }
+        }
+    }
+
+    // a saved spot boomer was at, for the afterimages
+    protected static class Afterimage {
+        BufferedImage image;
+        float x, y;
+        int width, height;
+        ImageEffect imageEffect;
+
+        Afterimage(BufferedImage image, float x, float y, int width, int height, ImageEffect imageEffect) {
+            this.image = image;
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+            this.imageEffect = imageEffect;
+        }
     }
 
 

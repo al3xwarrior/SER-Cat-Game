@@ -45,6 +45,14 @@ public class GraphicsHandler {
         }
     }
 
+    // draws the image see through, opacity goes from 0 (invisible) to 1 (normal)
+    public void drawImage(BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect, float opacity) {
+        Composite oldComposite = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+        drawImage(image, x, y, width, height, imageEffect);
+        g.setComposite(oldComposite);
+    }
+
     // draws the image with a color tint on top of it (used for the invincibility glow)
     public void drawImage(BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect, Color tintColor) {
         BufferedImage imageToDraw = tintColor != null ? ImageUtils.tintImage(image, tintColor) : image;

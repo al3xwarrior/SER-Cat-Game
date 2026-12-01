@@ -940,6 +940,10 @@ public abstract class Player extends GameObject {
             return;
         }
 
+        int spriteX = Math.round(getCalibratedXLocation() - (long) (squash * squashOffset));
+        int spriteY = Math.round(getCalibratedYLocation() - (long) (stretch * stretchOffset));
+        drawBehindPlayer(graphicsHandler, currentFrame.getImage(), spriteX, spriteY, currentFrame.getWidth() + squash, currentFrame.getHeight() + stretch, currentFrame.getImageEffect());
+
         super.drawSquashStretch(graphicsHandler, squash, stretch, squashOffset, stretchOffset);
 
         // draws the item the player is holding (like the hockey stick)
@@ -959,6 +963,10 @@ public abstract class Player extends GameObject {
             }
             
         }
+    }
+
+    // a player subclass can override this to draw stuff behind the player, gets the same spot and size the player is drawn at
+    protected void drawBehindPlayer(GraphicsHandler graphicsHandler, BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect) {
     }
 
     // Uncomment this to have game draw player's bounds to make it easier to visualize
