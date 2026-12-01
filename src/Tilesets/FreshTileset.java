@@ -289,6 +289,86 @@ public class FreshTileset extends Tileset {
         mapTiles.add(new MapTileBuilder(treeTrunkFrame)); // 21
         mapTiles.add(new MapTileBuilder(treeTopLeavesFrame)); // 22
 
+        // LONG gap left
+        Frame longSlopeGapLeftFrame = new FrameBuilder(getSubImage(4, 2))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder longSlopeGapLeftTile = new MapTileBuilder(longSlopeGapLeftFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(longSlopeGapLeftTile);
+
+        // cloud corner left
+        Frame cloudCornerLeftFrame = new FrameBuilder(getSubImage(0, 6))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudCornerLeftTile = new MapTileBuilder(cloudCornerLeftFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudCornerLeftTile);
+
+        // cloud corner right
+        Frame cloudCornerRightFrame = new FrameBuilder(getSubImage(2, 6))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudCornerRightTile = new MapTileBuilder(cloudCornerRightFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudCornerRightTile);
+
+        // cloud bottom
+        Frame cloudBottomFrame = new FrameBuilder(getSubImage(1, 6))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudBottomTile = new MapTileBuilder(cloudBottomFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudBottomTile);
+
+        // cloud left
+        Frame cloudLeftFrame = new FrameBuilder(getSubImage(3, 6))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudLeftTile = new MapTileBuilder(cloudLeftFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudLeftTile);
+
+        // cloud right
+        Frame cloudRightFrame = new FrameBuilder(getSubImage(4, 6))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudRightTile = new MapTileBuilder(cloudRightFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudRightTile);
+
+        // cloud full
+        Frame cloudFullFrame = new FrameBuilder(getSubImage(3, 5))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudFullTile = new MapTileBuilder(cloudFullFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudFullTile);
+
+        // cloud inner edge
+        Frame cloudInnerEdgeFrame = new FrameBuilder(getSubImage(4, 5))
+                .withScale(tileScale)
+                .build();
+
+        MapTileBuilder cloudInnerEdgeTile = new MapTileBuilder(cloudInnerEdgeFrame)
+                .withTileType(TileType.NOT_PASSABLE);
+
+        mapTiles.add(cloudInnerEdgeTile);
+
         return mapTiles;
     }
 }

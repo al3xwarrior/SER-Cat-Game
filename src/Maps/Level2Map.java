@@ -14,7 +14,6 @@ import Level.Map;
 import Level.TileType;
 import Tilesets.WhitneyAveTileset;
 import Utils.Direction;
-
 import java.util.ArrayList;
 
 // Level 2: Whitney Ave in Hamden, from the bottom of Sleeping Giant down to Lake Whitney

@@ -778,6 +778,8 @@ public abstract class Player extends GameObject {
 
         stateFrames = 0f;
 
+        consumeStamina(-10f);
+
         momentumX = 0f;
         momentumY = 0f;
         jumpForce = 10f;
@@ -823,7 +825,9 @@ public abstract class Player extends GameObject {
 
     // other entities can call this to tell the player they beat a level
     public void completeLevel() {
-        levelState = LevelState.LEVEL_COMPLETED;
+        if (levelState != LevelState.PLAYER_DEAD) {
+            levelState = LevelState.LEVEL_COMPLETED;
+        }
     }
 
     // if player has beaten level, this will be the update cycle
