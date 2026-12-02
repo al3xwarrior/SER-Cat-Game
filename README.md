@@ -29,6 +29,6 @@ The main method for the game is in the `Game` package > `Game.java` file. Run it
 Daniel
 Wick
 Flavio
-Alex McCammon
+Alex
 
 The original project was created by Alexander Thimineur as a Demo.
