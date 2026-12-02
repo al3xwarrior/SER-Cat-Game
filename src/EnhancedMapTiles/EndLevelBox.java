@@ -27,17 +27,13 @@ public class EndLevelBox extends EnhancedMapTile {
     @Override
     public void update(Player player) {
         super.update(player);
-        if (intersects(player)) {
+        if (intersects(player) && !locked) {
             player.completeLevel();
         }
     }
 
     public void setLocked(boolean locked){
         this.locked = locked;
-    }
-
-    public boolean isLocked(){
-        return locked;
     }
 
     @Override 

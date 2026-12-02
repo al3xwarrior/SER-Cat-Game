@@ -35,7 +35,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
     private float timeDifference = 0f;
     private long previousTime = System.nanoTime();
 
-    protected SpriteFont coordsDebugLabel;
     protected SpriteFont timerLabel;
 
     // hint text at the top of the screen
@@ -61,9 +60,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
 
         levelClearedScreen = new LevelClearedScreen();
         levelLoseScreen = new LevelLoseScreen(this);
-
-        // debug stuff - alex
-        this.coordsDebugLabel = new SpriteFont("X: 1 | Y: 1", 0, 0, "Times New Roman", 24, Color.WHITE);
 
         // setup timer
         this.timerLabel = new SpriteFont("TIME 000", ScreenManager.getScreenWidth() - 120, 0, "Arial", 24, Color.WHITE);
@@ -140,8 +136,6 @@ public class PlayLevelScreen extends Screen implements PlayerListener {
                 ((Cat) player).drawHealthBar(graphicsHandler);
                 ((Cat) player).drawStaminaBar(graphicsHandler);
                 drawHint(graphicsHandler);
-                coordsDebugLabel.setText("X: " + player.getLocation().x + " | Y: " + player.getLocation().y);
-                coordsDebugLabel.draw(graphicsHandler);
                 timerLabel.setText(String.format("TIME: %03d", levelTimer));
                 timerLabel.draw(graphicsHandler);
                 break;
