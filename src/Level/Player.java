@@ -778,6 +778,8 @@ public abstract class Player extends GameObject {
 
         stateFrames = 0f;
 
+        consumeStamina(-10f);
+
         momentumX = 0f;
         momentumY = 0f;
         jumpForce = 10f;
@@ -823,7 +825,9 @@ public abstract class Player extends GameObject {
 
     // other entities can call this to tell the player they beat a level
     public void completeLevel() {
-        levelState = LevelState.LEVEL_COMPLETED;
+        if (levelState != LevelState.PLAYER_DEAD) {
+            levelState = LevelState.LEVEL_COMPLETED;
+        }
     }
 
     // if player has beaten level, this will be the update cycle
@@ -940,6 +944,10 @@ public abstract class Player extends GameObject {
             return;
         }
 
+        int spriteX = Math.round(getCalibratedXLocation() - (long) (squash * squashOffset));
+        int spriteY = Math.round(getCalibratedYLocation() - (long) (stretch * stretchOffset));
+        drawBehindPlayer(graphicsHandler, currentFrame.getImage(), spriteX, spriteY, currentFrame.getWidth() + squash, currentFrame.getHeight() + stretch, currentFrame.getImageEffect());
+
         super.drawSquashStretch(graphicsHandler, squash, stretch, squashOffset, stretchOffset);
 
         // draws the item the player is holding (like the hockey stick)
@@ -959,6 +967,15 @@ public abstract class Player extends GameObject {
             }
             
         }
+    }
+
+    // if true, touching an enemy knocks it out (the cat overrides this while holding the hockey stick)
+    public boolean isKnockingOutEnemies() {
+        return false;
+    }
+
+    // a player subclass can override this to draw stuff behind the player, gets the same spot and size the player is drawn at
+    protected void drawBehindPlayer(GraphicsHandler graphicsHandler, BufferedImage image, int x, int y, int width, int height, ImageEffect imageEffect) {
     }
 
     // Uncomment this to have game draw player's bounds to make it easier to visualize

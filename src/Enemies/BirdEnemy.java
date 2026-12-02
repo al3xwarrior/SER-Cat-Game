@@ -82,23 +82,23 @@ public class BirdEnemy extends Enemy {
                     new FrameBuilder(spriteSheet.getSprite(0, 0), 8)
                             .withScale(2)
                             .withImageEffect(ImageEffect.FLIP_HORIZONTAL)
-                            .withBounds(6, 6, 6, 7)
+                            .withBounds(6, 10, 20, 9)
                             .build(),
                     new FrameBuilder(spriteSheet.getSprite(0, 1), 8)
                             .withScale(2)
                             .withImageEffect(ImageEffect.FLIP_HORIZONTAL)
-                            .withBounds(0, 0, 3, 3)
+                            .withBounds(6, 10, 20, 9)
                             .build()
             });
 
             put("WALK_RIGHT", new Frame[] {
                     new FrameBuilder(spriteSheet.getSprite(0, 0), 8)
                             .withScale(2)
-                            .withBounds(6, 6, 12, 7)
+                            .withBounds(5, 10, 20, 9)
                             .build(),
                     new FrameBuilder(spriteSheet.getSprite(0, 1), 8)
                             .withScale(2)
-                            .withBounds(6, 6, 12, 7)
+                            .withBounds(5, 10, 20, 9)
                             .build()
             });
         }};
