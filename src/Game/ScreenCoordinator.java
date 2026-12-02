@@ -8,6 +8,7 @@ import Screens.CreditsScreen;
 import Screens.LevelSelectorScreen;
 import Screens.MenuScreen;
 import Screens.PlayLevelScreen;
+import Screens.SettingsScreen;
 
 /*
  * Based on the current game state, this class determines which Screen should be shown
@@ -68,6 +69,9 @@ public class ScreenCoordinator extends Screen {
 						break;
 					case CONTROLS:
 						currentScreen = new ControlScreen(this);
+						break;
+					case SETTINGS:
+						currentScreen = new SettingsScreen(this);
 						break;
 				}
 				currentScreen.initialize();

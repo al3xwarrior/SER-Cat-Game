@@ -17,6 +17,7 @@ public class MenuScreen extends Screen {
     protected SpriteFont playGame;
     protected SpriteFont credits;
     protected SpriteFont controls;
+    protected SpriteFont settings;
     protected Map background;
     protected int keyPressTimer;
     protected int pointerLocationX, pointerLocationY;
@@ -42,6 +43,9 @@ public class MenuScreen extends Screen {
         controls = new SpriteFont("CONTROLS", 200, 323, "Arial", 30, new Color(255, 255, 255));
         controls.setOutlineColor(new Color(20, 27, 79));
         controls.setOutlineThickness(5);
+        settings = new SpriteFont("SETTINGS", 200, 423, "Arial", 30, new Color(255, 255, 255));
+        settings.setOutlineColor(new Color(20, 27, 79));
+        settings.setOutlineThickness(5);
         background = new TitleScreenMap();
         background.setAdjustCamera(false);
         keyPressTimer = 0;
@@ -108,10 +112,10 @@ public class MenuScreen extends Screen {
         }
 
         // if down is pressed on last menu item or up is pressed on first menu item, "loop" the selection back around to the beginning/end
-        if (currentMenuItemHovered > 2) {
+        if (currentMenuItemHovered > 3) {
             currentMenuItemHovered = 0;
         } else if (currentMenuItemHovered < 0) {
-            currentMenuItemHovered = 2;
+            currentMenuItemHovered = 3;
         }
 
         // sets location for blue square in front of text (pointerLocation) and also sets color of spritefont text based on which menu item is being hovered
@@ -119,20 +123,31 @@ public class MenuScreen extends Screen {
             playGame.setColor(new Color(255, 215, 0));
             credits.setColor(new Color(255, 255, 255));
             controls.setColor(new Color(255, 255, 255));
+            settings.setColor(new Color(255, 255, 255));
             pointerLocationX = 170;
             pointerLocationY = 130;
         } else if (currentMenuItemHovered == 1) {
             playGame.setColor(new Color(255, 255, 255));
             credits.setColor(new Color(255, 215, 0));
             controls.setColor(new Color(255, 255, 255));
+            settings.setColor(new Color(255, 255, 255));
             pointerLocationX = 170;
             pointerLocationY = 230;
         } else if (currentMenuItemHovered == 2) {
             playGame.setColor(new Color(255, 255, 255));
             credits.setColor(new Color(255, 255, 255));
             controls.setColor(new Color(255, 215, 0));
+             settings.setColor(new Color(255, 255, 225));
             pointerLocationX = 170;
             pointerLocationY = 330;
+        }
+        else if (currentMenuItemHovered == 3) {
+            playGame.setColor(new Color(255, 255, 255));
+            credits.setColor(new Color(255, 255, 255));
+            controls.setColor(new Color(255, 255, 225));
+            settings.setColor(new Color(255, 215, 0));
+            pointerLocationX = 170;
+            pointerLocationY = 430;
         }
 
         // if enter is pressed on menu item, change to appropriate screen based on which menu item was chosen
@@ -155,6 +170,9 @@ public class MenuScreen extends Screen {
         } else if (menuItemSelected == 2) {
             screenCoordinator.setGameState(GameState.CONTROLS);
         }
+        else if (menuItemSelected == 3) {
+            screenCoordinator.setGameState(GameState.SETTINGS);
+        }
     }
 
     public void draw(GraphicsHandler graphicsHandler) {
@@ -162,6 +180,7 @@ public class MenuScreen extends Screen {
         playGame.draw(graphicsHandler);
         credits.draw(graphicsHandler);
         controls.draw(graphicsHandler);
+        settings.draw(graphicsHandler);
         graphicsHandler.drawFilledRectangleWithBorder(pointerLocationX, pointerLocationY, 20, 20, new Color(255, 215, 0), Color.black, 2);
     }
 }
