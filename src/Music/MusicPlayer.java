@@ -1,6 +1,6 @@
 package Music;
 import javax.sound.sampled.*;
-import java.io.File;
+import java.net.URL;
 
 public class MusicPlayer {
 
@@ -9,10 +9,11 @@ public class MusicPlayer {
     // Start background music
     public void play() {
         try {
-            // testing the origonal file name with %20 for spaces, and if that doesn't exist, try the file name with spaces
-            File musicFile = new File("MusicLibrary/The%20Men%20-%20New%20Song.wav");
-            if (!musicFile.exists()) {
-                musicFile = new File("MusicLibrary/The Men - New Song.wav");
+            // load by url so it works inside the jar too
+            URL musicFile = MusicPlayer.class.getClassLoader().getResource("Resources/MusicLibrary/music.wav");
+            if (musicFile == null) {
+                System.out.println("Could not find music file");
+                return;
             }
 
             AudioInputStream audioStream =
