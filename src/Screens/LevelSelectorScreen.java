@@ -11,6 +11,8 @@ import java.awt.*;
 import java.util.ArrayList;
 
 // This is the screen where the player picks which level to play
+// No longer reachable from the menu (PLAY GAME starts Level 1), kept as a dev tool: set the menu back to GameState.LEVEL_SELECTOR to use it
+// the pixel-box drawing helpers below are also used by MenuScreen
 // Levels can be chosen by clicking a button, or with the arrow keys/WASD + ENTER. ESC (or the back button) returns to the menu
 public class LevelSelectorScreen extends Screen {
     private static final int COLUMNS = 2;
@@ -27,10 +29,10 @@ public class LevelSelectorScreen extends Screen {
     private static final Font NAME_FONT = new Font(Font.MONOSPACED, Font.BOLD, 24);
     private static final Font BACK_FONT = new Font(Font.MONOSPACED, Font.BOLD, 20);
 
-    private static final Color PANEL_COLOR = new Color(20, 28, 48, 225);
-    private static final Color PANEL_HOVER_COLOR = new Color(38, 52, 86, 240);
+    static final Color PANEL_COLOR = new Color(20, 28, 48, 225);
+    static final Color PANEL_HOVER_COLOR = new Color(38, 52, 86, 240);
     private static final Color ACCENT = new Color(49, 207, 240);
-    private static final Color GOLD = new Color(255, 215, 0);
+    static final Color GOLD = new Color(255, 215, 0);
 
     protected ScreenCoordinator screenCoordinator;
     protected KeyLocker keyLocker = new KeyLocker();
@@ -194,14 +196,14 @@ public class LevelSelectorScreen extends Screen {
     }
 
     // fills a rectangle with its corners notched off by `cut` pixels
-    private void fillNotched(Graphics2D g, int x, int y, int w, int h, int cut, Color color) {
+    static void fillNotched(Graphics2D g, int x, int y, int w, int h, int cut, Color color) {
         g.setColor(color);
         g.fillRect(x + cut, y, w - 2 * cut, h);
         g.fillRect(x, y + cut, w, h - 2 * cut);
     }
 
     // a chunky pixel-art box: dark outline, light top edge and darker bottom edge
-    private void drawPixelBox(Graphics2D g, int x, int y, int w, int h, Color fill, Color border) {
+    static void drawPixelBox(Graphics2D g, int x, int y, int w, int h, Color fill, Color border) {
         fillNotched(g, x, y, w, h, PIXEL, border);
         fillNotched(g, x + PIXEL, y + PIXEL, w - 2 * PIXEL, h - 2 * PIXEL, PIXEL, fill);
         // bevel
@@ -211,16 +213,16 @@ public class LevelSelectorScreen extends Screen {
         g.fillRect(x + 2 * PIXEL, y + h - PIXEL - PIXEL / 2, w - 4 * PIXEL, PIXEL / 2);
     }
 
-    private Color brighter(Color c) {
+    private static Color brighter(Color c) {
         return new Color(Math.min(255, c.getRed() + 30), Math.min(255, c.getGreen() + 30), Math.min(255, c.getBlue() + 30));
     }
 
-    private Color darker(Color c) {
+    private static Color darker(Color c) {
         return new Color(Math.max(0, c.getRed() - 15), Math.max(0, c.getGreen() - 15), Math.max(0, c.getBlue() - 15));
     }
 
     // text with a hard 2px black drop shadow, vertically centered on centerY
-    private void drawPixelText(Graphics2D g, String text, int x, int centerY, Font font, Color color) {
+    static void drawPixelText(Graphics2D g, String text, int x, int centerY, Font font, Color color) {
         g.setFont(font);
         FontMetrics metrics = g.getFontMetrics();
         int baseline = centerY + (metrics.getAscent() - metrics.getDescent()) / 2;

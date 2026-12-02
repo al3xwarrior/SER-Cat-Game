@@ -1,5 +1,6 @@
 package Music;
 import javax.sound.sampled.*;
+import Engine.ResourceLoader;
 import java.net.URL;
 
 public class MusicPlayer {
@@ -10,7 +11,7 @@ public class MusicPlayer {
     public void play() {
         try {
             // load by url so it works inside the jar too
-            URL musicFile = MusicPlayer.class.getClassLoader().getResource("Resources/MusicLibrary/music.wav");
+            URL musicFile = ResourceLoader.find("Resources/MusicLibrary/music.wav");
             if (musicFile == null) {
                 System.out.println("Could not find music file");
                 return;

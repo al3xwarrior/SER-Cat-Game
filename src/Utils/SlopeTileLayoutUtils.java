@@ -32,7 +32,6 @@ public class SlopeTileLayoutUtils {
 
     // bottom piece of left 30 degree slope
     public static TileLayout createBottomLeft30SlopeLayout(float tileSize, float scale) {
-        IO.println((int) (tileSize * scale));
         int[][] slopeLayout = new int[(int) (tileSize * scale)][(int) (tileSize * scale)];
         int colCounter = 0;
         for (int i = slopeLayout.length - 1; i >= slopeLayout.length / 2; i--) {

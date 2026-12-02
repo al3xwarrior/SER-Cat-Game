@@ -1,6 +1,7 @@
 package Level;
 
 import Engine.Config;
+import Engine.ResourceLoader;
 import Engine.GraphicsHandler;
 import Engine.ScreenManager;
 import GameObject.ParallaxLayer;
@@ -10,6 +11,7 @@ import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.net.URL;
 import java.util.Scanner;
 
 /*
@@ -124,9 +126,13 @@ public abstract class Map {
     private void loadMapFile() {
         Scanner fileInput;
         try {
-            // open map file that is located in the MAP_FILES_PATH directory
-            fileInput = new Scanner(new File(Config.MAP_FILES_PATH + this.mapFileName));
-        } catch(FileNotFoundException ex) {
+            // open map file that is located in the MAP_FILES_PATH directory (inside the jar, or on disk)
+            URL mapFile = ResourceLoader.find(Config.MAP_FILES_PATH + this.mapFileName);
+            if (mapFile == null) {
+                throw new FileNotFoundException();
+            }
+            fileInput = new Scanner(mapFile.openStream());
+        } catch(IOException ex) {
             // if map file does not exist, create a new one for this map (the map editor uses this)
             System.out.println("Map file " + Config.MAP_FILES_PATH + this.mapFileName + " not found! Creating empty map file...");
 

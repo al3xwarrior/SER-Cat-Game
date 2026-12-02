@@ -5,26 +5,32 @@ import Game.GameState;
 import Game.ScreenCoordinator;
 import Level.Map;
 import Maps.TitleScreenMap;
-import SpriteFont.SpriteFont;
 import Utils.PlayerControls;
 import java.awt.*;
 
 // This is the class for the main menu screen
+// the game's name over the animated rooftop scene, with pixel-style buttons that work with the keyboard or the mouse
 public class MenuScreen extends Screen {
+    private static final String[] ITEMS = {"PLAY GAME", "CONTROLS", "SETTINGS", "CREDITS"};
+
+    private static final int BUTTON_WIDTH = 280;
+    private static final int BUTTON_HEIGHT = 46;
+    private static final int BUTTON_GAP = 10;
+    private static final int BUTTONS_TOP = 160;
+    private static final int HOVER_LIFT = 3;
+
+    private static final Font SUBTITLE_FONT = new Font(Font.MONOSPACED, Font.BOLD, 26);
+    private static final Font TITLE_FONT = new Font(Font.MONOSPACED, Font.BOLD, 58);
+    private static final Font BUTTON_FONT = new Font(Font.MONOSPACED, Font.BOLD, 24);
+    private static final Color NAVY = new Color(20, 27, 79);
+
     protected ScreenCoordinator screenCoordinator;
     protected int currentMenuItemHovered = 0; // current menu item being "hovered" over
     protected int menuItemSelected = -1;
-    protected SpriteFont playGame;
-    protected SpriteFont credits;
-    protected SpriteFont controls;
-    protected SpriteFont settings;
     protected Map background;
     protected int keyPressTimer;
-    protected int pointerLocationX, pointerLocationY;
     protected KeyLocker keyLocker = new KeyLocker();
 
-    // clickable area of each menu item (the blue square plus its text), in the same order as the items
-    protected Rectangle[] menuItemBounds;
     protected int lastMouseX = -1;
     protected int lastMouseY = -1;
 
@@ -34,40 +40,23 @@ public class MenuScreen extends Screen {
 
     @Override
     public void initialize() {
-        playGame = new SpriteFont("PLAY GAME", 200, 123, "Arial", 30, new Color(255, 255, 255));
-        playGame.setOutlineColor(new Color(20, 27, 79));
-        playGame.setOutlineThickness(5);
-        credits = new SpriteFont("CREDITS", 200, 223, "Arial", 30, new Color(255, 255, 255));
-        credits.setOutlineColor(new Color(20, 27, 79));
-        credits.setOutlineThickness(5);
-        controls = new SpriteFont("CONTROLS", 200, 323, "Arial", 30, new Color(255, 255, 255));
-        controls.setOutlineColor(new Color(20, 27, 79));
-        controls.setOutlineThickness(5);
-        settings = new SpriteFont("SETTINGS", 200, 423, "Arial", 30, new Color(255, 255, 255));
-        settings.setOutlineColor(new Color(20, 27, 79));
-        settings.setOutlineThickness(5);
         background = new TitleScreenMap();
         background.setAdjustCamera(false);
         keyPressTimer = 0;
         menuItemSelected = -1;
         keyLocker.lockKey(Key.ENTER);
-
-        menuItemBounds = new Rectangle[]{getMenuItemBounds(playGame), getMenuItemBounds(credits), getMenuItemBounds(controls)};
         Mouse.clearLeftClick(); // the click that opened this screen shouldn't also pick an item
     }
 
-    // the area from the blue square to the end of the item's text
-    private Rectangle getMenuItemBounds(SpriteFont item) {
-        int textWidth = new Canvas().getFontMetrics(item.getFont()).stringWidth(item.getText());
-        int left = 170;
-        int top = Math.round(item.getY()) - 6;
-        return new Rectangle(left, top, Math.round(item.getX()) + textWidth - left + 10, 46);
+    private Rectangle getButtonBounds(int index) {
+        int x = (ScreenManager.getScreenWidth() - BUTTON_WIDTH) / 2;
+        return new Rectangle(x, BUTTONS_TOP + index * (BUTTON_HEIGHT + BUTTON_GAP), BUTTON_WIDTH, BUTTON_HEIGHT);
     }
 
-    // returns the index of the menu item under the given point, or -1 if there is none
+    // returns the index of the button under the given point, or -1 if there is none
     private int getMenuItemAt(int x, int y) {
-        for (int i = 0; i < menuItemBounds.length; i++) {
-            if (menuItemBounds[i].contains(x, y)) {
+        for (int i = 0; i < ITEMS.length; i++) {
+            if (getButtonBounds(i).contains(x, y)) {
                 return i;
             }
         }
@@ -75,23 +64,21 @@ public class MenuScreen extends Screen {
     }
 
     public void update() {
-        // update background map (to play tile animations)
+        // update background map (to play its animated scene)
         background.update(null);
 
-        // if down or up is pressed, change menu item "hovered" over (blue square in front of text will move along with currentMenuItemHovered changing)
-        if (Keyboard.isKeyDown(PlayerControls.getCrouchControl()) &&  keyPressTimer == 0) {
+        // up/down (the jump and crouch keys) move between buttons
+        if (Keyboard.isKeyDown(PlayerControls.getCrouchControl()) && keyPressTimer == 0) {
             keyPressTimer = 14;
-            currentMenuItemHovered++;
-        } else if (Keyboard.isKeyDown(PlayerControls.getJumpControl()) &&  keyPressTimer == 0) {
+            currentMenuItemHovered = (currentMenuItemHovered + 1) % ITEMS.length;
+        } else if (Keyboard.isKeyDown(PlayerControls.getJumpControl()) && keyPressTimer == 0) {
             keyPressTimer = 14;
-            currentMenuItemHovered--;
-        } else {
-            if (keyPressTimer > 0) {
-                keyPressTimer--;
-            }
+            currentMenuItemHovered = (currentMenuItemHovered + ITEMS.length - 1) % ITEMS.length;
+        } else if (keyPressTimer > 0) {
+            keyPressTimer--;
         }
 
-        // moving the mouse over an item hovers it, clicking an item chooses it
+        // moving the mouse over a button hovers it, clicking a button chooses it
         int mouseX = Mouse.getX();
         int mouseY = Mouse.getY();
         if (mouseX != lastMouseX || mouseY != lastMouseY) {
@@ -111,46 +98,6 @@ public class MenuScreen extends Screen {
             }
         }
 
-        // if down is pressed on last menu item or up is pressed on first menu item, "loop" the selection back around to the beginning/end
-        if (currentMenuItemHovered > 3) {
-            currentMenuItemHovered = 0;
-        } else if (currentMenuItemHovered < 0) {
-            currentMenuItemHovered = 3;
-        }
-
-        // sets location for blue square in front of text (pointerLocation) and also sets color of spritefont text based on which menu item is being hovered
-        if (currentMenuItemHovered == 0) {
-            playGame.setColor(new Color(255, 215, 0));
-            credits.setColor(new Color(255, 255, 255));
-            controls.setColor(new Color(255, 255, 255));
-            settings.setColor(new Color(255, 255, 255));
-            pointerLocationX = 170;
-            pointerLocationY = 130;
-        } else if (currentMenuItemHovered == 1) {
-            playGame.setColor(new Color(255, 255, 255));
-            credits.setColor(new Color(255, 215, 0));
-            controls.setColor(new Color(255, 255, 255));
-            settings.setColor(new Color(255, 255, 255));
-            pointerLocationX = 170;
-            pointerLocationY = 230;
-        } else if (currentMenuItemHovered == 2) {
-            playGame.setColor(new Color(255, 255, 255));
-            credits.setColor(new Color(255, 255, 255));
-            controls.setColor(new Color(255, 215, 0));
-             settings.setColor(new Color(255, 255, 225));
-            pointerLocationX = 170;
-            pointerLocationY = 330;
-        }
-        else if (currentMenuItemHovered == 3) {
-            playGame.setColor(new Color(255, 255, 255));
-            credits.setColor(new Color(255, 255, 255));
-            controls.setColor(new Color(255, 255, 225));
-            settings.setColor(new Color(255, 215, 0));
-            pointerLocationX = 170;
-            pointerLocationY = 430;
-        }
-
-        // if enter is pressed on menu item, change to appropriate screen based on which menu item was chosen
         if (Keyboard.isKeyUp(Key.ENTER)) {
             keyLocker.unlockKey(Key.ENTER);
         }
@@ -159,28 +106,68 @@ public class MenuScreen extends Screen {
         }
     }
 
-    // changes to the appropriate screen based on which menu item was chosen
+    // changes to the appropriate screen based on which button was chosen
     private void chooseMenuItem(int item) {
         menuItemSelected = item;
         if (menuItemSelected == 0) {
-//            screenCoordinator.setGameState(GameState.LEVEL);
-            screenCoordinator.setGameState(GameState.LEVEL_SELECTOR);
+            // the level selector is a dev tool now, PLAY GAME starts the game from Level 1
+            // screenCoordinator.setGameState(GameState.LEVEL_SELECTOR);
+            screenCoordinator.setSelectedMapName("Level1Map");
+            screenCoordinator.setGameState(GameState.LEVEL);
         } else if (menuItemSelected == 1) {
-            screenCoordinator.setGameState(GameState.CREDITS);
-        } else if (menuItemSelected == 2) {
             screenCoordinator.setGameState(GameState.CONTROLS);
-        }
-        else if (menuItemSelected == 3) {
+        } else if (menuItemSelected == 2) {
             screenCoordinator.setGameState(GameState.SETTINGS);
+        } else if (menuItemSelected == 3) {
+            screenCoordinator.setGameState(GameState.CREDITS);
         }
     }
 
     public void draw(GraphicsHandler graphicsHandler) {
         background.draw(graphicsHandler);
-        playGame.draw(graphicsHandler);
-        credits.draw(graphicsHandler);
-        controls.draw(graphicsHandler);
-        settings.draw(graphicsHandler);
-        graphicsHandler.drawFilledRectangleWithBorder(pointerLocationX, pointerLocationY, 20, 20, new Color(255, 215, 0), Color.black, 2);
+
+        Graphics2D g = graphicsHandler.getGraphics();
+        RenderingHints oldHints = g.getRenderingHints();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+
+        drawTitle(g);
+        for (int i = 0; i < ITEMS.length; i++) {
+            drawButton(g, i);
+        }
+
+        g.setRenderingHints(oldHints);
+    }
+
+    private void drawTitle(Graphics2D g) {
+        drawCentered(g, "BATTLE OF", 52, SUBTITLE_FONT, LevelSelectorScreen.GOLD, 2);
+        drawCentered(g, "WHITNEY AVE", 104, TITLE_FONT, Color.WHITE, 5);
+    }
+
+    // text centered on the screen with a hard navy drop shadow, centerY is the middle of the text
+    private void drawCentered(Graphics2D g, String text, int centerY, Font font, Color color, int shadow) {
+        g.setFont(font);
+        FontMetrics metrics = g.getFontMetrics();
+        int x = (ScreenManager.getScreenWidth() - metrics.stringWidth(text)) / 2;
+        int baseline = centerY + (metrics.getAscent() - metrics.getDescent()) / 2;
+        g.setColor(NAVY);
+        g.drawString(text, x + shadow, baseline + shadow);
+        g.setColor(color);
+        g.drawString(text, x, baseline);
+    }
+
+    private void drawButton(Graphics2D g, int index) {
+        boolean focused = index == currentMenuItemHovered;
+        Rectangle bounds = getButtonBounds(index);
+        int y = bounds.y - (focused ? HOVER_LIFT : 0);
+
+        LevelSelectorScreen.drawPixelBox(g, bounds.x, y, bounds.width, bounds.height,
+                focused ? LevelSelectorScreen.PANEL_HOVER_COLOR : LevelSelectorScreen.PANEL_COLOR,
+                focused ? LevelSelectorScreen.GOLD : Color.BLACK);
+
+        g.setFont(BUTTON_FONT);
+        int labelX = bounds.x + (bounds.width - g.getFontMetrics().stringWidth(ITEMS[index])) / 2;
+        LevelSelectorScreen.drawPixelText(g, ITEMS[index], labelX, y + bounds.height / 2, BUTTON_FONT,
+                focused ? LevelSelectorScreen.GOLD : Color.WHITE);
     }
 }

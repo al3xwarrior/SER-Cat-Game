@@ -58,7 +58,6 @@ public enum PlayerControls {
     }
 
     public static void setJumpControl(Key jumpControl) {
-        System.out.println("ive changed my jump control");
         PlayerControls.jumpControl = jumpControl;
     }
 

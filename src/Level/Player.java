@@ -438,7 +438,6 @@ public abstract class Player extends GameObject {
         // if, at any moment that the player is airborne, player presses the dash key, player enters DASHING state
         if (Keyboard.isKeyDown(DASH_KEY) && !keyLocker.isKeyLocked(DASH_KEY) && stateFrames == 0f) {
             if (consumeStamina(5f)) {
-                System.out.println("Player dashed!");
                 keyLocker.lockKey(DASH_KEY);
                 playerState = PlayerState.DASHING;
             }
@@ -447,7 +446,6 @@ public abstract class Player extends GameObject {
         // if, at any moment that the player is airborne, player presses the pounce key, player enters POUNCING state
         if (Keyboard.isKeyDown(POUNCE_KEY) && !keyLocker.isKeyLocked(POUNCE_KEY)) {
             if (consumeStamina(10f)) {
-                System.out.println("Player pounced!");
                 keyLocker.lockKey(POUNCE_KEY);
                 playerState = PlayerState.POUNCING;
             }
@@ -456,7 +454,6 @@ public abstract class Player extends GameObject {
         // if the player presses the dive key, player enters DIVING state
         if (Keyboard.isKeyDown(DIVE_KEY) && !keyLocker.isKeyLocked(DIVE_KEY) && canDive) {
             if (consumeStamina(10f)) {
-                System.out.println("Player dived!");
                 keyLocker.lockKey(DIVE_KEY);
                 playerState = PlayerState.DIVING;
             }
@@ -600,7 +597,6 @@ public abstract class Player extends GameObject {
         }
 
         else if (Keyboard.isKeyDown(POUNCE_KEY) && !keyLocker.isKeyLocked(POUNCE_KEY)) {
-            System.out.println("Player pounced!");
             keyLocker.lockKey(POUNCE_KEY);
             playerState = PlayerState.POUNCING;
         }

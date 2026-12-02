@@ -1,13 +1,13 @@
 package Music;
 
 import javax.sound.sampled.*;
-import java.io.File;
+import Engine.ResourceLoader;
 
 public class SoundEffectPlayer {
 
     public static void play(String path) {
         try {
-            AudioInputStream audioStream = AudioSystem.getAudioInputStream(new File(path));
+            AudioInputStream audioStream = AudioSystem.getAudioInputStream(ResourceLoader.find(path));
             Clip clip = AudioSystem.getClip();
             clip.open(audioStream);
             audioStream.close();

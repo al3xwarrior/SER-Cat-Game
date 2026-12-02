@@ -23,7 +23,7 @@ public class ScreenCoordinator extends Screen {
 	protected GameState previousGameState;
 
 	// name of the map (see EditorMaps) the LEVEL state should load, chosen on the level selector
-	protected String selectedMapName = "DebugMap";
+	protected String selectedMapName = "Level1Map";
 
 	public String getSelectedMapName() {
 		return selectedMapName;

@@ -5,8 +5,8 @@ import Utils.ImageUtils;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
+import java.net.URL;
 
 // contains a bunch of helpful methods for loading images file into the game
 public class ImageLoader {
@@ -19,7 +19,7 @@ public class ImageLoader {
     // loads an image and allows the transparent color to be specified
     public static BufferedImage load(String imageFileName, Color transparentColor) {
         try {
-            BufferedImage initialImage = ImageIO.read(new File(Config.RESOURCES_PATH + imageFileName));
+            BufferedImage initialImage = read(imageFileName);
             return ImageUtils.transformColorToTransparency(initialImage, transparentColor);
         } catch (IOException e) {
             System.out.println("Unable to find file " + Config.RESOURCES_PATH + imageFileName);
@@ -35,12 +35,20 @@ public class ImageLoader {
     // loads a piece of an image from an image file and allows the transparent color to be specified
     public static BufferedImage loadSubImage(String imageFileName, Color transparentColor, int x, int y, int width, int height) {
         try {
-            BufferedImage initialImage = ImageIO.read(new File(Config.RESOURCES_PATH + imageFileName));
+            BufferedImage initialImage = read(imageFileName);
             BufferedImage transparentImage = ImageUtils.transformColorToTransparency(initialImage, transparentColor);
             return transparentImage.getSubimage(x, y, width, height);
         } catch (IOException e) {
             System.out.println("Unable to find file " + Config.RESOURCES_PATH + imageFileName);
             throw new RuntimeException(e);
         }
+    }
+
+    private static BufferedImage read(String imageFileName) throws IOException {
+        URL url = ResourceLoader.find(Config.RESOURCES_PATH + imageFileName);
+        if (url == null) {
+            throw new IOException("missing file");
+        }
+        return ImageIO.read(url);
     }
 }

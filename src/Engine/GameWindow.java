@@ -1,6 +1,8 @@
 package Engine;
 
 import javax.swing.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
 
 /*
  * The JFrame that holds the GamePanel
@@ -12,6 +14,13 @@ public class GameWindow {
 
 	public GameWindow() {
 		gameWindow = new JFrame("Battle of Whitney Ave");
+
+		// Boomer as the window, taskbar and dock icon
+		BufferedImage icon = ImageLoader.loadSubImage("Test_hires.png", 4, 8, 46, 46);
+		gameWindow.setIconImage(icon);
+		if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+			Taskbar.getTaskbar().setIconImage(icon); // macOS dock
+		}
 		gamePanel = new GamePanel();
 		gamePanel.setFocusable(true);
 		gamePanel.requestFocusInWindow();
