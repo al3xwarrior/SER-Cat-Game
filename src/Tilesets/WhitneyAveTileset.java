@@ -90,6 +90,61 @@ public class WhitneyAveTileset extends Tileset {
 
         mapTiles.add(tile(mapTiles, TileType.BACKGROUND)); // 55 sky
 
+        // road
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 56 road with yellow line
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 57 road
+
+        // street stuff
+        mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 58 fire hydrant
+        mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 59 trash can
+        mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 60 mailbox
+        mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 61 traffic light
+        mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 62 QU shuttle bus stop sign
+        for (int i = 0; i < 4; i++) {
+            mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 63-66 NEW HAVEN
+        }
+        for (int i = 0; i < 4; i++) {
+            mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 67-70 PUTNAM AVE
+        }
+        for (int i = 0; i < 4; i++) {
+            mapTiles.add(tile(mapTiles, TileType.PASSABLE)); // 71-74 ELI WHITNEY MUSEUM
+        }
+
+        // haven beer (white brick)
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 75 white brick
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 76 white brick window
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 77 white roof edge
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 78 white band between floors
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 79 glass doors
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 80 cut corner
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 81 red brick pavers
+
+        // eli's (cream top, dark brick bottom)
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 82 cream wall
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 83 cream roof edge
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 84 green lamp
+        for (int i = 0; i < 4; i++) {
+            mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 85-88 ELI'S sign
+        }
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 89 dark brick
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 90 wall light
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 91 glass doors
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 92 dark brick window
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 93 cream overhang
+
+        // dickerman's (old house) and the house next to it
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 94 blue siding
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 95 blue siding window
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 96 front door
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 97 shingle roof
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 98 blue siding under the roof
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 99 yellow siding
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 100 yellow siding window
+        for (int i = 0; i < 4; i++) {
+            mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 101-104 DICKERMAN'S sign
+        }
+        mapTiles.add(tile(mapTiles, TileType.NOT_PASSABLE)); // 105 yellow siding under the roof
+
         return mapTiles;
     }
 

@@ -185,7 +185,7 @@ public class Camera extends Rectangle {
     }
 
     public void drawBackgroundTiles(GraphicsHandler graphicsHandler) {
-        MapTile backgroundTile;
+        MapTile backgroundTile = null;
         Point tileIndex = getTileIndexByCameraPosition();
 
         for (int i = tileIndex.y - 1; i <= tileIndex.y + height + 1; i++) {
@@ -204,6 +204,14 @@ public class Camera extends Rectangle {
                 MapTile tile = map.getMapTile(j, i);
                 if (tile != null && tile.getTileType() == TileType.BACKGROUND) {
                     tile.draw(graphicsHandler);
+                }
+                // draw the sky behind other tiles too, so see through parts of trees and signs show sky
+                else if (tile != null && backgroundTile != null) {
+                    float backgroundX = backgroundTile.getX();
+                    float backgroundY = backgroundTile.getY();
+                    backgroundTile.setLocation(tile.getX(), tile.getY());
+                    backgroundTile.draw(graphicsHandler);
+                    backgroundTile.setLocation(backgroundX, backgroundY);
                 }
             }
         }

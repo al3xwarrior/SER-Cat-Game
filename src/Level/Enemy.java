@@ -151,6 +151,16 @@ public class Enemy extends MapEntity {
         }
     }
 
+    // which way the player gets knocked when this enemy hurts them (1 = right, -1 = left), away from the enemy by default
+    public float getKnockbackDirection(Player player) {
+        return isPlayerOnLeft(player) ? -1f : 1f;
+    }
+
+    // how high the player gets knocked
+    public float getKnockbackJumpForce() {
+        return 6f;
+    }
+
     public int getContactDamage() {
         return contactDamage;
     }

@@ -730,6 +730,13 @@ public abstract class Player extends GameObject {
         float playerCenterX = getX() + getWidth() / 2f;
         float entityCenterX = mapEntity.getX() + mapEntity.getWidth() / 2f;
         float awayDirection = playerCenterX < entityCenterX ? -1f : 1f;
+        float knockbackJump = KNOCKBACK_JUMP_FORCE;
+
+        // enemies can change which way and how high they knock you (cars throw you over them)
+        if (mapEntity instanceof Enemy) {
+            awayDirection = ((Enemy) mapEntity).getKnockbackDirection(this);
+            knockbackJump = ((Enemy) mapEntity).getKnockbackJumpForce();
+        }
 
         playerState = PlayerState.JUMPING;
         airGroundState = AirGroundState.AIR;
@@ -737,7 +744,7 @@ public abstract class Player extends GameObject {
 
         momentumX = KNOCKBACK_SPEED_X * awayDirection;
         momentumY = 0f;
-        jumpForce = KNOCKBACK_JUMP_FORCE;
+        jumpForce = knockbackJump;
 
         knockbackStunFramesRemaining = KNOCKBACK_STUN_FRAMES;
     }
